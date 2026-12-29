@@ -1,74 +1,79 @@
 # Tumor-Detection-Algorithm
-Welcome to my Machine Learning Passion Project!
 
-This is ML Algorithm to detect Malignant or Benign Tumors
+A convolutional neural network (CNN) that looks at a brain MRI scan and sorts it into one of four classes: glioma, meningioma, pituitary tumor, or no tumor.
 
-This project uses a **Convolutional Neural Network (CNN)** to classify MRI brain scans
-as **benign** or **malignant**. It was developed as part of my Machine Learning class at Virginia Tech but since been transformed and improved upon for my own satisfaction.
+I started this in my Machine Learning class at Virginia Tech and kept working on it afterward to see how accurate I could get a model built from scratch. The current version is 1.3.
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SibiShanmuga/Tumor-Detection-Algorithm/blob/main/model%201.3%20(Newest)/training_notebook_1.2.ipynb)
 
-**THIS PROJECT IS A CONTINUOUS WORK IN PROGRESS - Check back for updates!**
+## Results
 
+Model 1.3 gets **95.65%** of the 1,311 test images right. None of those images were used for training or validation.
 
----
+| | Accuracy | Loss |
+|---|---|---|
+| Training (best) | 99.54% | 0.1869 |
+| Validation (best) | 93.34% | 0.3596 |
+| **Testing** | **95.65%** | **0.3110** |
 
-## Overview
+How it does on each class in the test set:
 
-My goal with this project is to automate MRI tumor classification using deep learning to improve accuracy. The main idea I wanted to focus on was building an algorithm from scratch that has a high accuracy as well as a low loss rate. 
+| Class | Correct | Total | Recall |
+|---|---|---|---|
+| Glioma | 285 | 300 | 95.0% |
+| Meningioma | 270 | 306 | 88.2% |
+| No tumor | 401 | 405 | 99.0% |
+| Pituitary | 298 | 300 | 99.3% |
 
----
+Meningioma is the weak spot. The model calls 23 of those scans "no tumor" instead. I plan to try more augmentation to fix that.
 
-## Dataset
-The dataset is from Kaggle:  
-[Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset)
-*NOTE: You will need a JSON key from Kaggle to be able to run my notebook. Although, an already compiled .keras file is uploaded with pre-loaded weights ready to be tested.* 
+![Training and validation curves](model%201.3%20(Newest)/accuracy_loss_metrics.png)
 
----
+## Model
 
-## Model Architecture
-The model is a deep CNN consisting of 4 convolutional blocks followed by fully connected layers, designed for 4 way classification of MRI images.
-In total, the network contains 25 layers, including convolutional layers, batch normalization, pooling, dropout, and dense layers.
+25 layers and about 512,000 parameters, built in TensorFlow/Keras.
 
-Each convolutional block follows the pattern:
+- **Blocks 1 to 3:** two Conv2D layers, each followed by batch normalization, then max pooling and dropout (32, 64, and 128 filters)
+- **Block 4:** one Conv2D layer with 192 filters, batch normalization, max pooling, and dropout
+- **Head:** global average pooling, dropout, and a softmax layer with four outputs
 
-- Conv2D 
-- Batch Normalization
-- Conv2D 
-- Batch Normalization
-- MaxPooling2D (2×2)
-- Dropout 
+To keep it from overfitting, I used image augmentation, L2 regularization, dropout, early stopping, and a learning rate that drops when validation loss stalls. Meningioma also gets a higher class weight.
 
-The depth block follows the pattern:
-- Conv2D
-- Batch Normalization
-- MaxPooling2D
-- Dropout
+## Try the trained model
 
-The head block follows the pattern:
-- GlobalAveragePooling2D
-- Dropout
-- Dense
-  
----
+You don't need to retrain anything. The trained model is in the repo.
 
-## How to Run
-- Open the notebook (Google Colab is preferred)
-- Enable GPU via *Runtime → Change runtime type → GPU* (Recommend using the A1000 GPU)
-- Upload your `kaggle.json` file to gain access to the dataset
-- Run all cells
-*Note: The notebook does not need to be run, the .keras model is uploaded to be tested*
+```bash
+git clone https://github.com/SibiShanmuga/Tumor-Detection-Algorithm.git
+cd Tumor-Detection-Algorithm
+pip install -r requirements.txt   # Python 3.10 to 3.12
+```
 
-# Results
-*Note: This project is still a work in progress.*
-- Best Training Accuracy: 99.54%
-- Best Validation Accuracy: 93.34%
+```python
+from tensorflow import keras
 
-- Best Training Loss: 0.1869
-- Best Validation Loss: 0.3596
- 
+model = keras.models.load_model("model 1.3 (Newest)/best_brain_tumor_model.keras")
+classes = ["glioma", "meningioma", "notumor", "pituitary"]
 
-- Testing Accuracy: 95.65%
-- Testing Loss: 0.3110
+image = keras.utils.load_img("scan.jpg", target_size=(128, 128))
+x = keras.utils.img_to_array(image)[None] / 255.0
 
+prediction = model.predict(x)[0]
+print(classes[prediction.argmax()], prediction.max())
+```
 
+## Train it yourself
 
+1. Open the notebook in Colab with the badge above.
+2. Turn on a GPU under Runtime > Change runtime type.
+3. Add your Kaggle API key as a Colab secret named `KAGGLE_JSON`, using the full contents of `kaggle.json`.
+4. Run all the cells.
+
+The data is the [Brain Tumor MRI Dataset](https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset) on Kaggle.
+
+## What's in here
+
+- `model 1.3 (Newest)`: the current model, its notebook, and its charts
+- `legacy models`: older versions, kept to show how the model improved
+
+This is a student project. It isn't meant for medical use.
